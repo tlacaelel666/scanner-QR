@@ -1,6 +1,6 @@
 {
-  "name": "Secure Institutional Verifier",
-  "description": "Verify employee and asset QR codes and log them into your institution's external file. A confidential and secure way to manage records.",
+  "name": "Secure Document Verifier",
+  "description": "Scan a personal document QR code to securely view and process documents for official procedures. Powered by AI for quick summaries.",
   "requestFramePermissions": [
     "camera"
   ]

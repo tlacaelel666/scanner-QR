@@ -1,5 +1,5 @@
-import { GoogleGenAI, Type } from "@google/genai";
-import type { ExtractedRecord } from '../types';
+import { GoogleGenAI } from "@google/genai";
+import type { QrDataPayload } from '../types';
 
 if (!process.env.API_KEY) {
   throw new Error("API_KEY environment variable not set");
@@ -7,62 +7,28 @@ if (!process.env.API_KEY) {
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-const responseSchema = {
-  type: Type.OBJECT,
-  properties: {
-    recordType: {
-      type: Type.STRING,
-      description: "The type of record, e.g., 'Employee ID Card', 'Access Pass', 'Asset Tag'."
-    },
-    fullName: {
-      type: Type.STRING,
-      description: "The full name of the person associated with the record."
-    },
-    idNumber: {
-      type: Type.STRING,
-      description: "A unique identification number for the person or asset."
-    },
-    position: {
-      type: Type.STRING,
-      description: "The job title or position of the person."
-    },
-    issueDate: {
-        type: Type.STRING,
-        description: "The date the record or card was issued, in YYYY-MM-DD format."
-    },
-    details: {
-      type: Type.ARRAY,
-      description: 'An optional list of other key-value pairs of information found in the data.',
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          key: { type: Type.STRING },
-          value: { type: Type.STRING }
-        },
-        required: ["key", "value"]
-      },
-      optional: true
-    }
-  },
-  required: ["recordType", "fullName", "idNumber", "position", "issueDate"]
-};
-
-
-export async function verifyRecordFromText(text: string): Promise<ExtractedRecord> {
+export async function summarizeDocumentPayload(payload: QrDataPayload): Promise<string> {
   try {
+    const documentList = payload.documents.map(doc => `- ${doc.name} (Type: ${doc.type})`).join('\n');
+    const prompt = `
+      Please provide a brief, professional summary for a verification agent about the following set of documents for a person named ${payload.fullName} (ID: ${payload.personalId}). 
+      The purpose is to quickly understand the contents of the QR code for an official procedure.
+      Do not greet me. Do not add any preamble. Just provide the summary.
+
+      Documents provided:
+      ${documentList}
+    `;
+
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-      contents: `Analyze the following text from a QR code and extract the institutional record information: "${text}"`,
+      contents: prompt,
       config: {
-        systemInstruction: "You are a verification system for a secure institutional database. Your task is to analyze text from a QR code and extract employee or asset information into the specified JSON format. The data should be treated as a confidential record. Identify key fields like full name, ID number, position, record type (e.g., 'Employee ID', 'Access Pass'), and issue date. Be precise and factual.",
-        responseMimeType: "application/json",
-        responseSchema: responseSchema,
+        systemInstruction: "You are a helpful assistant for institutional agents. Your task is to summarize document packages to expedite verification processes. Be concise and professional.",
+        temperature: 0.2,
       },
     });
 
-    const jsonString = response.text;
-    const parsedJson = JSON.parse(jsonString);
-    return parsedJson as ExtractedRecord;
+    return response.text.trim();
 
   } catch (error) {
     console.error("Error calling Gemini API:", error);
