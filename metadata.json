@@ -1,0 +1,7 @@
+{
+  "name": "Secure Institutional Verifier",
+  "description": "Verify employee and asset QR codes and log them into your institution's external file. A confidential and secure way to manage records.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
